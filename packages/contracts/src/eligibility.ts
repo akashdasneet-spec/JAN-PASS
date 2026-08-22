@@ -4,31 +4,34 @@
 
 import { EvidenceClaim } from './scheme';
 
-export type EligibilityStatus = 
-  | 'ELIGIBLE' 
-  | 'NOT_ELIGIBLE' 
-  | 'INSUFFICIENT_INFORMATION' 
-  | 'REQUIRES_VERIFICATION';
+export const EligibilityStatus = {
+  ELIGIBLE: 'ELIGIBLE',
+  NOT_ELIGIBLE: 'NOT_ELIGIBLE',
+  INSUFFICIENT_INFORMATION: 'INSUFFICIENT_INFORMATION',
+  REQUIRES_VERIFICATION: 'REQUIRES_VERIFICATION',
+} as const;
+export type EligibilityStatus = (typeof EligibilityStatus)[keyof typeof EligibilityStatus];
 
 export interface PassedRuleDetail {
   rule_id: string;
   target_field: string;
-  field_value: any;
-  evidence: EvidenceClaim;
+  field_value?: any;
+  evidence?: EvidenceClaim;
+  passed?: boolean;
 }
 
 export interface FailedRuleDetail {
   rule_id: string;
   target_field: string;
-  field_value: any;
+  field_value?: any;
   failure_reason: string;
-  evidence: EvidenceClaim;
+  evidence?: EvidenceClaim;
 }
 
 export interface MissingInformationDetail {
   target_field: string;
-  value_state: 'UNKNOWN' | 'NOT_PROVIDED';
-  impact_description: string;
+  value_state: 'UNKNOWN' | 'NOT_PROVIDED' | string;
+  impact_description?: string;
   suggested_action: string;
 }
 

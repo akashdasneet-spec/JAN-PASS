@@ -1,0 +1,24 @@
+{
+  "name": "janpass",
+  "version": "2026.1.0",
+  "private": true,
+  "description": "JAN-PASS — AI-Powered Financial Scheme Discovery & Application Readiness Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:web": "npm --workspace=apps/web run dev",
+    "build:contracts": "npm --workspace=packages/contracts run build",
+    "build:web": "npm --workspace=apps/web run build",
+    "test:contracts": "npm --workspace=packages/contracts run test",
+    "test:web": "npm --workspace=apps/web run test"
+  },
+  "keywords": [
+    "janpass",
+    "sih26092",
+    "concessional-finance"
+  ],
+  "author": "Antigravity Engineering",
+  "license": "MIT"
+}

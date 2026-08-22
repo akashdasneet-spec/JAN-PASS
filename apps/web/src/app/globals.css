@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary-blue: #1E3A8A;
+  --growth-emerald: #047857;
+  --saffron-amber: #D97706;
+}
+
+body {
+  color: #0F172A;
+  background-color: #F8FAFC;
+  font-feature-settings: "rlig" 1, "calt" 1;
+}
+
+/* Accessible focus ring for keyboard navigation */
+:focus-visible {
+  outline: 3px solid #D97706;
+  outline-offset: 2px;
+}
