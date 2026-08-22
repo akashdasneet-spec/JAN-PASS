@@ -1,0 +1,21 @@
+{
+  "name": "@janpass/contracts",
+  "version": "2026.1.0",
+  "description": "Canonical Data Contracts and Type Definitions for JAN-PASS",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "keywords": [
+    "janpass",
+    "sih26092",
+    "contracts",
+    "domain-model"
+  ],
+  "author": "Antigravity Engineering",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}

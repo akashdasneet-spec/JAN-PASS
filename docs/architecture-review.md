@@ -65,3 +65,22 @@ $$\mathbf{\text{RECOMMENDATION: GO WITH MODIFICATIONS (GO / MODIFY)}}$$
 1. Maintain strict MVP boundary (5 core NSFDC schemes).
 2. Seed pre-geocoded spatial database for district SCAs.
 3. Enforce instant fallback to Pure Form Mode whenever AI is unavailable.
+
+---
+
+## 3. Stage 2 Critical Self-Review Audit Matrix
+
+| Self-Audit Challenge Question | System Architecture Defense & Verification | Result |
+| :--- | :--- | :--- |
+| **1. Can eligibility be evaluated without Gemini?** | Yes. Deterministic rules engine evaluates `SchemeRuleSet` JSON definitions independently of Gemini API calls. | **PASSED** |
+| **2. Can system work if Gemini disappears completely?** | Yes. Pure Form Mode renders React forms; rules, financial, ARS, and GIS engines operate at 100% efficiency. | **PASSED** |
+| **3. Can every eligibility decision be traced to a rule version?** | Yes. Every `SingleSchemeEligibilityResult` payload carries `rule_set_version` metadata (e.g. `2026.1.0`). | **PASSED** |
+| **4. Can every claim be traced to an official source?** | Yes. Every passed/failed rule links to an explicit `EvidenceClaim` citing official `nsfdc.nic.in` URL and clause. | **PASSED** |
+| **5. Can a rule change without rewriting code?** | Yes. Scheme rules are stored as database/JSON configurations (`SchemeRuleSet`), not hardcoded code logic. | **PASSED** |
+| **6. Can unknown info be distinguished from false info?** | Yes. `ValueWrapper<T>` tracks `ValueState` (`KNOWN`, `UNKNOWN`, `NOT_PROVIDED`, `NOT_APPLICABLE`, `REQUIRES_VERIFICATION`). | **PASSED** |
+| **7. Can frontend accidentally override backend eligibility?** | No. Server-side API `/api/v1/schemes/evaluate` is the sole authority for eligibility evaluation. | **PASSED** |
+| **8. Can financial calculations be reproduced?** | Yes. `FinancialResult` contains `calculation_version`, inputs, reducing EMI math, and is 100% deterministic. | **PASSED** |
+| **9. Can ARS score be reproduced?** | Yes. `ARSResult` contains `calculation_version`, subscores, configurable weights, and is 100% deterministic. | **PASSED** |
+| **10. Can unnecessary PII enter the system?** | No. Zero-PII schema strictly excludes Aadhaar, PAN, Bank accounts, names, passwords, and phone numbers. | **PASSED** |
+| **11. Can stale partner info be mistaken for live quota?** | No. Spatial nodes carry explicit status badges (`VERIFIED_OFFICIAL`, `BRANCH_PHYSICAL_VERIFICATION_REQUIRED`, `STALE_DATA`). | **PASSED** |
+| **12. Can core product run using only deterministic logic?** | Yes. The complete journey (Intent -> Profile -> Rules -> Financial -> ARS -> GIS Map -> Dossier) runs 100% deterministically. | **PASSED** |
