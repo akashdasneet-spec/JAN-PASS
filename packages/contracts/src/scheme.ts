@@ -29,18 +29,27 @@ export interface Scheme {
 
 export type RuleOperator = 
   | 'EQUALS' 
+  | 'NOT_EQUALS'
+  | 'LESS_THAN'
   | 'LESS_THAN_OR_EQUAL' 
+  | 'GREATER_THAN'
   | 'GREATER_THAN_OR_EQUAL' 
   | 'BETWEEN' 
-  | 'IN_ARRAY';
+  | 'IN_ARRAY'
+  | 'NOT_IN_ARRAY'
+  | 'AND'
+  | 'OR'
+  | 'NOT';
 
 export interface SchemeRule {
   rule_id: string;
-  target_field: string;
-  operator: RuleOperator;
-  expected_value: any;
+  target_field?: string;
+  operator?: RuleOperator;
+  expected_value?: any;
   failure_reason: string;
   is_mandatory: boolean;
+  logical_operator?: RuleOperator;
+  nested_rules?: SchemeRule[];
 }
 
 export interface SchemeRuleSet {

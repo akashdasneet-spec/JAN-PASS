@@ -27,7 +27,7 @@ To comply with the **Digital Personal Data Protection (DPDP) Act 2023** and elim
 
 | Security Threat Vector | Risk Level | JAN-PASS Defense Mechanism |
 | :--- | :--- | :--- |
-| **LLM Prompt Injection** | High | System prompts enforced server-side; strict Pydantic JSON schema parsing; model output validated against deterministic rules before client render. |
+| **LLM Prompt Injection & Untrusted AI Outputs** | High | **Architectural Trust Boundary & Strict Schema Validation:** User text and AI output are treated as 100% untrusted. All AI candidate extractions pass strict Pydantic/Zod validation (allowed fields, enums, numeric bounds, string length, unexpected fields). Delimiter stripping alone is NOT relied upon. AI has zero authority over eligibility, rates, or loan terms. |
 | **API Key Leakage** | High | Gemini API keys stored strictly in server-side `.env` variables (`GEMINI_API_KEY`); zero exposure in client-side JS bundles. |
 | **DDoS / API Abuse** | Medium | FastAPI Rate-Limiter (`slowapi`) enforcing 10 requests/minute per IP on AI routes, 60 requests/minute on matching engine. |
 | **Cross-Site Scripting (XSS)**| Medium | Next.js automatic React string escaping; Content Security Policy (CSP) headers restricting script execution sources. |
@@ -36,21 +36,36 @@ To comply with the **Digital Personal Data Protection (DPDP) Act 2023** and elim
 
 ---
 
-## 3. AI Safety & Input Sanitization Pipeline
+## 3. Architectural Trust Boundary & Validation Pipeline
 
-```typescript
-export function sanitizeUserTextInput(userInput: string): string {
-  // 1. Remove potential prompt injection delimiters
-  let cleanInput = userInput.replace(/```|{|}|<script>|<\/script>/gi, '');
+To protect against prompt injection, malicious payloads, and hallucinated fields, JAN-PASS enforces a strict architectural trust boundary:
 
-  // 2. Truncate input length to prevent token flooding attack
-  if (cleanInput.length > 300) {
-    cleanInput = cleanInput.substring(0, 300);
-  }
-
-  return cleanInput.trim();
-}
 ```
+Untrusted User Text / Voice Input
+              │
+              ▼
+    AI Extraction (Gemini)
+              │
+              ▼
+   Strict Schema Validation
+ (Field bounds, enums, length,
+  unexpected field rejection)
+              │
+              ▼
+  Normalized ApplicantProfile
+              │
+              ▼
+  Deterministic Rules Engine
+(Sole authority for eligibility)
+```
+
+### Backend Untrusted Input Validation Checks
+1. **Allowed Fields Only:** Any extra or unexpected JSON key returned by AI is immediately stripped.
+2. **Structure & Type Enforcement:** All fields must match `ValueWrapper<T>` structures.
+3. **Enum & Bound Limits:** Caste, Gender, and LifeGoal must strictly match defined `Enum` sets. Age ($18 \le \text{age} \le 100$), income ($\ge 0$), project cost ($\ge 0$) must fall within valid bounds.
+4. **String Length & Sanitization:** Raw text snippets capped at 300 characters.
+5. **Zero Authority Guarantee:** If AI output attempts to set `eligible = true` or `interest_rate = 8.0`, those fields are ignored and discarded by the backend.
+
 
 ---
 

@@ -4,7 +4,7 @@ JAN-PASS Scheme, Versioned Rules & Evidence Pydantic Schemas
 
 from enum import Enum
 from typing import List, Optional, Any
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 class SchemeCategoryType(str, Enum):
     TERM_LOAN = "Term Loan"
@@ -35,18 +35,29 @@ class Scheme(BaseModel):
 
 class RuleOperator(str, Enum):
     EQUALS = "EQUALS"
+    NOT_EQUALS = "NOT_EQUALS"
+    LESS_THAN = "LESS_THAN"
     LESS_THAN_OR_EQUAL = "LESS_THAN_OR_EQUAL"
+    GREATER_THAN = "GREATER_THAN"
     GREATER_THAN_OR_EQUAL = "GREATER_THAN_OR_EQUAL"
     BETWEEN = "BETWEEN"
     IN_ARRAY = "IN_ARRAY"
+    NOT_IN_ARRAY = "NOT_IN_ARRAY"
+    AND = "AND"
+    OR = "OR"
+    NOT = "NOT"
 
 class SchemeRule(BaseModel):
     rule_id: str
-    target_field: str
-    operator: RuleOperator
-    expected_value: Any
-    failure_reason: str
+    target_field: Optional[str] = None
+    operator: Optional[RuleOperator] = None
+    expected_value: Optional[Any] = None
+    failure_reason: str = "Condition not satisfied"
     is_mandatory: bool = True
+    logical_operator: Optional[RuleOperator] = None  # AND, OR, NOT for nested rules
+    nested_rules: Optional[List['SchemeRule']] = None
+
+SchemeRule.model_rebuild()
 
 class SchemeRuleSet(BaseModel):
     rule_set_id: str

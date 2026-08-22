@@ -22,10 +22,11 @@ Rather than building all frontend pages first or building a detached AI prototyp
 ## 2. Implementation Sequences
 
 ### Slice 1: Profile Entry & Deterministic Matching Engine (Core Foundation)
-* **Goal:** Allow user to enter income, caste, project cost, age, and get accurate NSFDC scheme matches.
+* **Goal:** Allow user to enter income, caste, project cost, age, and get accurate NSFDC scheme matches based on verified rules.
 * **Frontend:** Next.js form with income slider, caste selector, project cost input, and scheme result cards.
 * **Backend:** FastAPI endpoint `/api/v1/match` running TypeScript/Python deterministic rules engine against seeded PostgreSQL/Supabase NSFDC scheme database.
-* **Testing:** PyTest unit tests verifying 100% accurate rule matching.
+* **Testing:** PyTest unit tests verifying 100% automated test coverage of defined rule cases and verified boundary conditions.
+
 
 ### Slice 2: Concessional Financial Simulator
 * **Goal:** Render dynamic loan math, margin money, interest rate, and moratorium visualization.
