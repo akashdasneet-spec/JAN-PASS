@@ -14,8 +14,22 @@ import {
   Scheme,
 } from '@janpass/contracts';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+function getApiBaseUrl(): string {
+
+  if (process.env.NEXT_PUBLIC_API_BASE_URL !== undefined) {
+    return process.env.NEXT_PUBLIC_API_BASE_URL;
+  }
+  // In production (e.g. Vercel deployment), use same-origin relative URLs
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+    return '';
+  }
+  // Local development fallback
+  return 'http://localhost:8000';
+}
+
+const API_BASE_URL = getApiBaseUrl();
 const DEFAULT_TIMEOUT_MS = 10000;
+
 
 export interface RFC7807Error {
   type?: string;
@@ -105,8 +119,9 @@ export const apiClient = {
    * Health check for system connectivity.
    */
   async checkHealth(): Promise<{ status: string; active_schemes_loaded: number }> {
-    return request<{ status: string; active_schemes_loaded: number }>('/health');
+    return request<{ status: string; active_schemes_loaded: number }>('/api/health');
   },
+
 
   /**
    * Fetch all active schemes.

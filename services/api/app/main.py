@@ -31,11 +31,28 @@ app = FastAPI(
 )
 
 # CORS Configuration
+# In same-origin production on Vercel, requests are same-origin.
+# For local dev and external clients, configure safe origins.
+import os
+
+env_origins = os.environ.get("ALLOWED_ORIGINS")
+allowed_origins = (
+    [o.strip() for o in env_origins.split(",") if o.strip()]
+    if env_origins
+    else [
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", "*"],
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app",
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "OPTIONS", "HEAD"],
     allow_headers=["*"],
 )
 
@@ -46,7 +63,6 @@ app.include_router(ars_router)
 app.include_router(partners_router)
 app.include_router(profile_router)
 app.include_router(ai_router)
-
 
 
 # RFC 7807 Standardized Validation Error Handler
@@ -66,6 +82,7 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 
 @app.get("/health", tags=["System Health"])
+@app.get("/api/health", tags=["System Health"])
 def health_check():
     """Returns system operational health, seed status, and timestamp."""
     active_schemes = get_all_schemes()
@@ -78,3 +95,4 @@ def health_check():
         "ai_authority": "DISABLED_DETERMINISTIC_CORE",
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+
