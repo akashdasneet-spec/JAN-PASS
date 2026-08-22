@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { EligibilityStatus, SingleSchemeEligibilityResult } from '@janpass/contracts';
 import {
   CheckCircle,
@@ -8,18 +8,35 @@ import {
   HelpCircle,
   XCircle,
   RotateCcw,
-  ArrowRight,
   Info,
+  Calculator,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { EvidenceCard } from './evidence-card';
+import { FinancialSimulator } from './financial-simulator';
 
 interface SchemeResultsProps {
   results: SingleSchemeEligibilityResult[];
   onReset: () => void;
+  initialProjectCost?: number;
+  initialIsFemale?: boolean;
 }
 
-export const SchemeResults: React.FC<SchemeResultsProps> = ({ results, onReset }) => {
-  const eligibleCount = results.filter((r) => r.status === EligibilityStatus.ELIGIBLE).length;
+export const SchemeResults: React.FC<SchemeResultsProps> = ({
+  results,
+  onReset,
+  initialProjectCost = 100000,
+  initialIsFemale = false,
+}) => {
+  // Track which scheme simulator is expanded
+  const [expandedSimulatorScheme, setExpandedSimulatorScheme] = useState<string | null>(
+    results.find((r) => r.status === EligibilityStatus.ELIGIBLE)?.scheme_code || null
+  );
+
+  const toggleSimulator = (schemeCode: string) => {
+    setExpandedSimulatorScheme((prev) => (prev === schemeCode ? null : schemeCode));
+  };
 
   return (
     <div className="space-y-6">
@@ -43,130 +60,156 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({ results, onReset }
 
       {/* Results List */}
       <div className="space-y-4">
-        {results.map((item) => (
-          <div
-            key={item.scheme_id}
-            className={`bg-white rounded-xl border p-5 sm:p-6 shadow-sm transition-all ${
-              item.status === EligibilityStatus.ELIGIBLE
-                ? 'border-emerald-300 ring-1 ring-emerald-100'
-                : item.status === EligibilityStatus.REQUIRES_VERIFICATION
-                ? 'border-amber-300 ring-1 ring-amber-100'
-                : item.status === EligibilityStatus.INSUFFICIENT_INFORMATION
-                ? 'border-blue-300 ring-1 ring-blue-100'
-                : 'border-slate-200 opacity-80'
-            }`}
-          >
-            {/* Header: Title & Status Badge */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
-                    {item.scheme_code}
-                  </span>
-                  <span className="text-xs text-slate-400">Ruleset v{item.rule_set_version}</span>
+        {results.map((item) => {
+          const isSimulatorOpen = expandedSimulatorScheme === item.scheme_code;
+
+          return (
+            <div
+              key={item.scheme_id}
+              className={`bg-white rounded-xl border p-5 sm:p-6 shadow-sm transition-all ${
+                item.status === EligibilityStatus.ELIGIBLE
+                  ? 'border-emerald-300 ring-1 ring-emerald-100'
+                  : item.status === EligibilityStatus.REQUIRES_VERIFICATION
+                  ? 'border-amber-300 ring-1 ring-amber-100'
+                  : item.status === EligibilityStatus.INSUFFICIENT_INFORMATION
+                  ? 'border-blue-300 ring-1 ring-blue-100'
+                  : 'border-slate-200 opacity-80'
+              }`}
+            >
+              {/* Header: Title & Status Badge */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                      {item.scheme_code}
+                    </span>
+                    <span className="text-xs text-slate-400">Ruleset v{item.rule_set_version}</span>
+                  </div>
+                  <h3 className="text-base sm:text-lg font-bold text-slate-900 mt-1">
+                    {item.scheme_code === 'NSFDC-TL' && 'Term Loan (TL) Scheme'}
+                    {item.scheme_code === 'NSFDC-MCF' && 'Micro Credit Finance (MCF)'}
+                    {item.scheme_code === 'NSFDC-MSY' && 'Mahila Samriddhi Yojana (MSY)'}
+                    {item.scheme_code === 'NSFDC-MKY' && 'Mahila Kisan Yojana (MKY)'}
+                    {item.scheme_code === 'NSFDC-ELS' && 'Educational Loan Scheme (ELS)'}
+                  </h3>
                 </div>
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 mt-1">
-                  {item.scheme_code === 'NSFDC-TL' && 'Term Loan (TL) Scheme'}
-                  {item.scheme_code === 'NSFDC-MCF' && 'Micro Credit Finance (MCF)'}
-                  {item.scheme_code === 'NSFDC-MSY' && 'Mahila Samriddhi Yojana (MSY)'}
-                  {item.scheme_code === 'NSFDC-MKY' && 'Mahila Kisan Yojana (MKY)'}
-                  {item.scheme_code === 'NSFDC-ELS' && 'Educational Loan Scheme (ELS)'}
-                </h3>
+
+                {/* Status Badge */}
+                <div>
+                  {item.status === EligibilityStatus.ELIGIBLE && (
+                    <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
+                      <CheckCircle className="w-4 h-4 text-emerald-600" />
+                      <span>Eligible</span>
+                    </span>
+                  )}
+                  {item.status === EligibilityStatus.REQUIRES_VERIFICATION && (
+                    <span className="inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 text-xs font-bold px-3 py-1 rounded-full">
+                      <AlertTriangle className="w-4 h-4 text-amber-600" />
+                      <span>Verification Required</span>
+                    </span>
+                  )}
+                  {item.status === EligibilityStatus.INSUFFICIENT_INFORMATION && (
+                    <span className="inline-flex items-center gap-1.5 bg-blue-100 text-blue-900 text-xs font-bold px-3 py-1 rounded-full">
+                      <HelpCircle className="w-4 h-4 text-blue-600" />
+                      <span>More Information Needed</span>
+                    </span>
+                  )}
+                  {item.status === EligibilityStatus.NOT_ELIGIBLE && (
+                    <span className="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1 rounded-full">
+                      <XCircle className="w-4 h-4 text-slate-500" />
+                      <span>Not Eligible</span>
+                    </span>
+                  )}
+                </div>
               </div>
 
-              {/* Status Badge */}
-              <div>
+              {/* Explanation / Key Reasons */}
+              <div className="py-3 text-sm">
                 {item.status === EligibilityStatus.ELIGIBLE && (
-                  <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full">
-                    <CheckCircle className="w-4 h-4 text-emerald-600" />
-                    <span>Eligible</span>
-                  </span>
+                  <div className="space-y-3">
+                    <p className="text-emerald-800 font-medium flex items-start gap-2">
+                      <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
+                      <span>
+                        Based on the information provided, you currently meet the recorded eligibility conditions ({item.passed_rules.length} criteria satisfied).
+                      </span>
+                    </p>
+
+                    {/* Simulator Expand Button */}
+                    <button
+                      onClick={() => toggleSimulator(item.scheme_code)}
+                      className="inline-flex items-center gap-2 bg-gov-blue hover:bg-blue-900 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors"
+                    >
+                      <Calculator className="w-3.5 h-3.5" />
+                      <span>{isSimulatorOpen ? 'Hide Loan & EMI Simulator' : 'Simulate Concessional Loan & EMI'}</span>
+                      {isSimulatorOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                 )}
+
                 {item.status === EligibilityStatus.REQUIRES_VERIFICATION && (
-                  <span className="inline-flex items-center gap-1.5 bg-amber-100 text-amber-900 text-xs font-bold px-3 py-1 rounded-full">
-                    <AlertTriangle className="w-4 h-4 text-amber-600" />
-                    <span>Verification Required</span>
-                  </span>
+                  <div className="space-y-1.5">
+                    <p className="text-amber-900 font-medium flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                      <span>Baseline criteria match, but official verification is needed:</span>
+                    </p>
+                    <ul className="list-disc list-inside text-xs text-amber-800 ml-6">
+                      {item.verification_requirements.map((req, i) => (
+                        <li key={i}>{req}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
+
                 {item.status === EligibilityStatus.INSUFFICIENT_INFORMATION && (
-                  <span className="inline-flex items-center gap-1.5 bg-blue-100 text-blue-900 text-xs font-bold px-3 py-1 rounded-full">
-                    <HelpCircle className="w-4 h-4 text-blue-600" />
-                    <span>More Information Needed</span>
-                  </span>
+                  <div className="space-y-1.5">
+                    <p className="text-blue-900 font-medium flex items-start gap-2">
+                      <Info className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                      <span>We need a little more information before we can determine eligibility:</span>
+                    </p>
+                    <ul className="list-disc list-inside text-xs text-blue-800 ml-6">
+                      {item.missing_information.map((m, i) => (
+                        <li key={i}>{m.suggested_action}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
+
                 {item.status === EligibilityStatus.NOT_ELIGIBLE && (
-                  <span className="inline-flex items-center gap-1.5 bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1 rounded-full">
-                    <XCircle className="w-4 h-4 text-slate-500" />
-                    <span>Not Eligible</span>
-                  </span>
+                  <div className="space-y-1.5">
+                    <p className="text-slate-700 font-medium flex items-start gap-2">
+                      <XCircle className="w-4 h-4 text-slate-500 flex-shrink-0 mt-0.5" />
+                      <span>Does not satisfy criteria:</span>
+                    </p>
+                    <ul className="list-disc list-inside text-xs text-slate-600 ml-6">
+                      {item.failed_rules.map((f, i) => (
+                        <li key={i}>{f.failure_reason}</li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </div>
-            </div>
 
-            {/* Explanation / Key Reasons */}
-            <div className="py-3 text-sm">
-              {item.status === EligibilityStatus.ELIGIBLE && (
-                <p className="text-emerald-800 font-medium flex items-start gap-2">
-                  <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                  <span>
-                    Based on the information provided, you currently meet the recorded eligibility conditions ({item.passed_rules.length} criteria satisfied).
-                  </span>
-                </p>
+              {/* Expandable Financial Simulator */}
+              {isSimulatorOpen && (
+                <FinancialSimulator
+                  schemeCode={item.scheme_code}
+                  schemeId={item.scheme_id}
+                  initialProjectCost={initialProjectCost}
+                  initialIsFemale={initialIsFemale}
+                />
               )}
 
-              {item.status === EligibilityStatus.REQUIRES_VERIFICATION && (
-                <div className="space-y-1.5">
-                  <p className="text-amber-900 font-medium flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                    <span>Baseline criteria match, but official verification is needed:</span>
-                  </p>
-                  <ul className="list-disc list-inside text-xs text-amber-800 ml-6">
-                    {item.verification_requirements.map((req, i) => (
-                      <li key={i}>{req}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {item.status === EligibilityStatus.INSUFFICIENT_INFORMATION && (
-                <div className="space-y-1.5">
-                  <p className="text-blue-900 font-medium flex items-start gap-2">
-                    <Info className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                    <span>We need a little more information before we can determine eligibility:</span>
-                  </p>
-                  <ul className="list-disc list-inside text-xs text-blue-800 ml-6">
-                    {item.missing_information.map((m, i) => (
-                      <li key={i}>{m.suggested_action}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {item.status === EligibilityStatus.NOT_ELIGIBLE && (
-                <div className="space-y-1.5">
-                  <p className="text-slate-700 font-medium flex items-start gap-2">
-                    <XCircle className="w-4 h-4 text-slate-500 flex-shrink-0 mt-0.5" />
-                    <span>Does not satisfy criteria:</span>
-                  </p>
-                  <ul className="list-disc list-inside text-xs text-slate-600 ml-6">
-                    {item.failed_rules.map((f, i) => (
-                      <li key={i}>{f.failure_reason}</li>
-                    ))}
-                  </ul>
+              {/* Evidence Claims Linked to Source */}
+              {item.evidence_claims && item.evidence_claims.length > 0 && (
+                <div className="space-y-2 mt-3">
+                  {item.evidence_claims.map((claim) => (
+                    <EvidenceCard key={claim.evidence_id} claim={claim} />
+                  ))}
                 </div>
               )}
             </div>
-
-            {/* Evidence Claims Linked to Source */}
-            {item.evidence_claims && item.evidence_claims.length > 0 && (
-              <div className="space-y-2 mt-2">
-                {item.evidence_claims.map((claim) => (
-                  <EvidenceCard key={claim.evidence_id} claim={claim} />
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Non-Sanction Disclaimer */}

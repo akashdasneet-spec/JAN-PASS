@@ -83,7 +83,12 @@ export default function OnboardingPage() {
 
       {/* View Switch: Results or Profile Form */}
       {results ? (
-        <SchemeResults results={results} onReset={handleReset} />
+        <SchemeResults
+          results={results}
+          onReset={handleReset}
+          initialProjectCost={lastProfile?.financial.proposed_project_cost.value || 100000}
+          initialIsFemale={lastProfile?.identity.gender.value === 'Female'}
+        />
       ) : (
         <div className="space-y-4">
           <div>
@@ -98,6 +103,7 @@ export default function OnboardingPage() {
           <ProfileForm onSubmit={handleProfileSubmit} isLoading={isLoading} />
         </div>
       )}
+
     </div>
   );
 }
