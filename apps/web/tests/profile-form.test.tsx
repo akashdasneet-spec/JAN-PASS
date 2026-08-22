@@ -7,7 +7,7 @@ import { ValueState, SocialCategoryType } from '@janpass/contracts';
 describe('ProfileForm Component', () => {
   it('renders Step 1 (Personal Identity) on initial load', () => {
     render(<ProfileForm onSubmit={vi.fn()} isLoading={false} />);
-    expect(screen.getByText('1. About You')).toBeInTheDocument();
+    expect(screen.getByText('About You')).toBeInTheDocument();
     expect(screen.getByLabelText(/Age/i)).toBeInTheDocument();
   });
 
@@ -19,7 +19,7 @@ describe('ProfileForm Component', () => {
     const nextBtn = screen.getByText(/Next Step/i);
     fireEvent.click(nextBtn);
 
-    expect(screen.getByText(/Please enter a valid age between 18 and 90 years/i)).toBeInTheDocument();
+    expect(screen.getByText(/Age must be between 18 and 90 years/i)).toBeInTheDocument();
   });
 
   it('navigates through steps and submits canonical ApplicantProfile with preserved KNOWN state', () => {
@@ -28,18 +28,18 @@ describe('ProfileForm Component', () => {
 
     // Step 1 -> Step 2
     fireEvent.click(screen.getByText(/Next Step/i));
-    expect(screen.getByText(/2. Location & District/i)).toBeInTheDocument();
+    expect(screen.getByText(/Your Location/i)).toBeInTheDocument();
 
     // Step 2 -> Step 3
     fireEvent.click(screen.getByText(/Next Step/i));
-    expect(screen.getByText(/3. Financial Background/i)).toBeInTheDocument();
+    expect(screen.getByText(/Financial Background/i)).toBeInTheDocument();
 
     // Step 3 -> Step 4
     fireEvent.click(screen.getByText(/Next Step/i));
-    expect(screen.getByText(/4. Life Goal & Assistance Requirement/i)).toBeInTheDocument();
+    expect(screen.getByText(/Life Goal & Project Cost/i)).toBeInTheDocument();
 
     // Submit form
-    const submitBtn = screen.getByText(/Find My Eligible Schemes/i);
+    const submitBtn = screen.getByText(/Check Eligible Schemes/i);
     fireEvent.click(submitBtn);
 
     expect(handleSubmit).toHaveBeenCalledTimes(1);
@@ -57,15 +57,17 @@ describe('ProfileForm Component', () => {
     fireEvent.click(screen.getByText(/Next Step/i));
 
     // Select unknown
-    const unknownRadio = screen.getByLabelText(/I don't know my exact annual income yet/i);
+    const unknownRadio = screen.getByText(/I don't know yet/i);
     fireEvent.click(unknownRadio);
 
     // Step 3 -> 4
     fireEvent.click(screen.getByText(/Next Step/i));
 
     // Submit
-    fireEvent.click(screen.getByText(/Find My Eligible Schemes/i));
+    const submitBtn = screen.getByText(/Check Eligible Schemes/i);
+    fireEvent.click(submitBtn);
 
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
     const submittedProfile = handleSubmit.mock.calls[0][0];
     expect(submittedProfile.financial.annual_family_income.state).toBe(ValueState.UNKNOWN);
     expect(submittedProfile.financial.annual_family_income.value).toBeNull();

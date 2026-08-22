@@ -1,19 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ApplicantProfile, ValueState } from '@janpass/contracts';
+import { ApplicantProfile } from '@janpass/contracts';
 import { apiClient, ApiError } from '@/lib/api-client';
 import { formatINR } from '@/lib/utils';
 import {
-  Sparkles,
   Send,
   User,
   Bot,
   CheckCircle2,
   AlertCircle,
-  HelpCircle,
   ArrowRight,
   RefreshCw,
+  Mic,
+  MicOff,
 } from 'lucide-react';
 
 interface ConversationalOnboardingProps {
@@ -47,9 +47,8 @@ export const ConversationalOnboarding: React.FC<ConversationalOnboardingProps> =
 
   const [inputMessage, setInputMessage] = useState<string>('');
   const [isExtracting, setIsExtracting] = useState<boolean>(false);
+  const [isListening, setIsListening] = useState<boolean>(false);
   const [extractedProfile, setExtractedProfile] = useState<ApplicantProfile | null>(null);
-  const [aiSummary, setAiSummary] = useState<string | null>(null);
-  const [nextQuestion, setNextQuestion] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSendMessage = async (textToSend?: string) => {
@@ -70,8 +69,6 @@ export const ConversationalOnboarding: React.FC<ConversationalOnboardingProps> =
     try {
       const res = await apiClient.extractProfileFromMessage(text, extractedProfile || undefined);
       setExtractedProfile(res.extracted_profile);
-      setAiSummary(res.ai_summary);
-      setNextQuestion(res.next_suggested_question || null);
 
       const botReply: ChatMessage = {
         id: `bot_${Date.now()}`,
@@ -89,6 +86,49 @@ export const ConversationalOnboarding: React.FC<ConversationalOnboardingProps> =
       }
     } finally {
       setIsExtracting(false);
+    }
+  };
+
+  const toggleVoiceListening = () => {
+    if (typeof window === 'undefined') return;
+
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setErrorMsg('Voice input is not supported in this browser. Please type your message.');
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'hi-IN'; // Hindi (India) & Hinglish
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        if (transcript) {
+          setInputMessage(transcript);
+          handleSendMessage(transcript);
+        }
+      };
+
+      recognition.onerror = () => {
+        setIsListening(false);
+        setErrorMsg('Voice recognition ended. You can type in the box directly.');
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognition.start();
+    } catch (err) {
+      setIsListening(false);
+      setErrorMsg('Microphone permission required for voice input.');
     }
   };
 
@@ -163,7 +203,7 @@ export const ConversationalOnboarding: React.FC<ConversationalOnboardingProps> =
         )}
       </div>
 
-      {/* Message Input Box */}
+      {/* Message Input Box & Voice Button */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -171,11 +211,24 @@ export const ConversationalOnboarding: React.FC<ConversationalOnboardingProps> =
         }}
         className="flex items-center gap-2"
       >
+        <button
+          type="button"
+          onClick={toggleVoiceListening}
+          className={`p-2.5 rounded-lg border transition-colors flex items-center justify-center ${
+            isListening
+              ? 'bg-red-500 text-white border-red-600 animate-pulse'
+              : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+          }`}
+          title={isListening ? 'Listening... Speak now' : 'Click to Speak in Hindi / English'}
+        >
+          {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+        </button>
+
         <input
           type="text"
           value={inputMessage}
           onChange={(e) => setInputMessage(e.target.value)}
-          placeholder="Type here in Hindi, Hinglish, or English (e.g. 'Mera naam Ramesh hai, Nagpur SC...')"
+          placeholder={isListening ? 'Listening to voice...' : "Type or speak (e.g. 'Mera naam Ramesh hai, Nagpur SC...')"}
           className="flex-1 p-2.5 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-amber-500"
           disabled={isExtracting || isLoading}
         />

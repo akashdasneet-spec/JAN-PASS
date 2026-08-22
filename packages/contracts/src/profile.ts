@@ -18,7 +18,14 @@ export interface ValueWrapper<T> {
   confidence?: number;
 }
 
-export type GenderType = 'Male' | 'Female' | 'Transgender' | 'Other';
+export const GenderType = {
+  MALE: 'Male',
+  FEMALE: 'Female',
+  TRANSGENDER: 'Transgender',
+  OTHER: 'Other',
+} as const;
+export type GenderType = (typeof GenderType)[keyof typeof GenderType];
+
 
 export const SocialCategoryType = {
   SC: 'SC',

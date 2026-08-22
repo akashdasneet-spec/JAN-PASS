@@ -44,7 +44,7 @@ describe('ConversationalOnboarding Component', () => {
     render(<ConversationalOnboarding onSubmit={vi.fn()} isLoading={false} />);
 
     expect(screen.getByText(/Namaste! I am the JAN-PASS AI Assistant/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Type here in Hindi, Hinglish, or English/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Type or speak/i)).toBeInTheDocument();
   });
 
   it('extracts profile on prompt click and displays extracted profile card', async () => {

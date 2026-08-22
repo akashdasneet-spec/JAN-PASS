@@ -17,99 +17,177 @@ import {
   Sparkles,
   FormInput,
   CheckCircle2,
+  Zap,
 } from 'lucide-react';
 import { ConversationalOnboarding } from './conversational-onboarding';
-
 
 interface ProfileFormProps {
   onSubmit: (profile: ApplicantProfile) => void;
   isLoading: boolean;
 }
 
-export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading }) => {
-  // Mode selection
-  const [activeTab, setActiveTab] = useState<'guided' | 'chat'>('guided');
+const PRELOADED_PERSONAS = [
+  {
+    name: 'Ramesh (Nagpur)',
+    tagline: 'Micro-Entrepreneur • ₹1.00L Workshop',
+    profile: {
+      social_category: SocialCategoryType.SC,
+      age: 26,
+      gender: GenderType.MALE,
+      state: 'Maharashtra',
+      district: 'Nagpur',
+      income_mode: 'KNOWN',
+      annual_income: 180000,
+      life_goal: LifeGoalCategory.MICRO_ENTERPRISE,
+      project_cost: 100000,
+      applicant_margin: 10000,
+      docs: { caste_certificate: 'AVAILABLE', income_certificate: 'AVAILABLE', aadhaar_card_proof: 'AVAILABLE', project_viability_report: 'AVAILABLE', bank_passbook_first_page: 'AVAILABLE' }
+    }
+  },
+  {
+    name: 'Savitri (Varanasi)',
+    tagline: 'Women Entrepreneur • ₹1.25L Tailoring',
+    profile: {
+      social_category: SocialCategoryType.SC,
+      age: 38,
+      gender: GenderType.FEMALE,
+      state: 'Uttar Pradesh',
+      district: 'Varanasi',
+      income_mode: 'KNOWN',
+      annual_income: 240000,
+      life_goal: LifeGoalCategory.MICRO_ENTERPRISE,
+      project_cost: 125000,
+      applicant_margin: 12500,
+      docs: { caste_certificate: 'AVAILABLE', income_certificate: 'AVAILABLE', aadhaar_card_proof: 'AVAILABLE', project_viability_report: 'AVAILABLE', bank_passbook_first_page: 'AVAILABLE' }
+    }
+  },
+  {
+    name: 'Priya (Bhopal)',
+    tagline: 'SC Student • ₹4.00L B.Tech Loan',
+    profile: {
+      social_category: SocialCategoryType.SC,
+      age: 21,
+      gender: GenderType.FEMALE,
+      state: 'Madhya Pradesh',
+      district: 'Bhopal',
+      income_mode: 'KNOWN',
+      annual_income: 300000,
+      life_goal: LifeGoalCategory.EDUCATION,
+      project_cost: 400000,
+      applicant_margin: 40000,
+      docs: { caste_certificate: 'AVAILABLE', income_certificate: 'AVAILABLE', aadhaar_card_proof: 'AVAILABLE', project_viability_report: 'AVAILABLE', bank_passbook_first_page: 'AVAILABLE' }
+    }
+  },
+  {
+    name: 'Suresh (Uncertain)',
+    tagline: 'Income Unknown • Preserves Uncertainty',
+    profile: {
+      social_category: SocialCategoryType.SC,
+      age: 29,
+      gender: GenderType.MALE,
+      state: 'Maharashtra',
+      district: 'Wardha',
+      income_mode: 'UNKNOWN',
+      annual_income: 0,
+      life_goal: LifeGoalCategory.MICRO_ENTERPRISE,
+      project_cost: 100000,
+      applicant_margin: 10000,
+      docs: { caste_certificate: 'AVAILABLE', income_certificate: 'MISSING', aadhaar_card_proof: 'AVAILABLE', project_viability_report: 'MISSING', bank_passbook_first_page: 'AVAILABLE' }
+    }
+  }
+];
 
-  // Progressive Disclosure Step
+export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading }) => {
+  const [activeTab, setActiveTab] = useState<'guided' | 'chat'>('guided');
   const [currentStep, setCurrentStep] = useState<number>(1);
 
   // Form State
   const [socialCategory, setSocialCategory] = useState<SocialCategoryType>(SocialCategoryType.SC);
-  const [age, setAge] = useState<string>('26');
-  const [gender, setGender] = useState<GenderType>('Male');
+  const [age, setAge] = useState<number>(25);
+  const [gender, setGender] = useState<GenderType>(GenderType.MALE);
+  const [stateName, setStateName] = useState<string>('Maharashtra');
+  const [districtName, setDistrictName] = useState<string>('Nagpur');
 
-
-  const [state, setState] = useState<string>('Maharashtra');
-  const [district, setDistrict] = useState<string>('Nagpur');
-
-  const [incomeMode, setIncomeMode] = useState<'known' | 'uncertain' | 'unknown'>('known');
-  const [incomeValue, setIncomeValue] = useState<string>('200000');
+  const [incomeMode, setIncomeMode] = useState<'KNOWN' | 'UNKNOWN' | 'REQUIRES_VERIFICATION'>('KNOWN');
+  const [annualIncome, setAnnualIncome] = useState<number>(200000);
 
   const [lifeGoal, setLifeGoal] = useState<LifeGoalCategory>(LifeGoalCategory.MICRO_ENTERPRISE);
-  const [projectCost, setProjectCost] = useState<string>('100000');
-  const [marginMoney, setMarginMoney] = useState<string>('10000');
+  const [projectCost, setProjectCost] = useState<number>(100000);
+  const [applicantMargin, setApplicantMargin] = useState<number>(10000);
 
-  // Documents available
-  const [casteDoc, setCasteDoc] = useState<boolean>(true);
-  const [incomeDoc, setIncomeDoc] = useState<boolean>(true);
-  const [aadhaarDoc, setAadhaarDoc] = useState<boolean>(true);
+  const [documentsState, setDocumentsState] = useState<Record<string, string>>({
+    caste_certificate: 'AVAILABLE',
+    income_certificate: 'AVAILABLE',
+    aadhaar_card_proof: 'AVAILABLE',
+    project_viability_report: 'AVAILABLE',
+    bank_passbook_first_page: 'AVAILABLE',
+  });
 
-  // Error message state
-  const [formError, setFormError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const handleNextStep = () => {
-    setFormError(null);
-    if (currentStep === 1) {
-      const numAge = parseInt(age, 10);
-      if (isNaN(numAge) || numAge < 18 || numAge > 90) {
-        setFormError('Please enter a valid age between 18 and 90 years.');
-        return;
-      }
-    }
-    if (currentStep === 2) {
-      if (!state.trim() || !district.trim()) {
-        setFormError('Please provide your state and district.');
-        return;
-      }
-    }
-    if (currentStep === 3 && incomeMode === 'known') {
-      const numIncome = parseFloat(incomeValue);
-      if (isNaN(numIncome) || numIncome < 0) {
-        setFormError('Please enter a valid non-negative income amount.');
-        return;
-      }
-    }
-    setCurrentStep((prev) => Math.min(prev + 1, 4));
+  const loadPreloadedPersona = (persona: typeof PRELOADED_PERSONAS[0]) => {
+    setSocialCategory(persona.profile.social_category);
+    setAge(persona.profile.age);
+    setGender(persona.profile.gender);
+    setStateName(persona.profile.state);
+    setDistrictName(persona.profile.district);
+    setIncomeMode(persona.profile.income_mode as any);
+    setAnnualIncome(persona.profile.annual_income);
+    setLifeGoal(persona.profile.life_goal);
+    setProjectCost(persona.profile.project_cost);
+    setApplicantMargin(persona.profile.applicant_margin);
+    setDocumentsState(persona.profile.docs);
+    setCurrentStep(4);
   };
 
-  const handlePrevStep = () => {
-    setFormError(null);
-    setCurrentStep((prev) => Math.max(prev - 1, 1));
+  const validateStep = (step: number): boolean => {
+    const errs: Record<string, string> = {};
+
+    if (step === 1) {
+      if (!age || age < 18 || age > 90) {
+        errs.age = 'Age must be between 18 and 90 years.';
+      }
+    } else if (step === 2) {
+      if (!stateName.trim()) errs.stateName = 'State is required.';
+      if (!districtName.trim()) errs.districtName = 'District name is required.';
+    } else if (step === 3) {
+      if (incomeMode === 'KNOWN' && (!annualIncome || annualIncome < 0)) {
+        errs.annualIncome = 'Please provide a valid annual family income amount.';
+      }
+    } else if (step === 4) {
+      if (!projectCost || projectCost <= 0) {
+        errs.projectCost = 'Project cost must be greater than zero.';
+      }
+    }
+
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
+  const handleNext = () => {
+    if (validateStep(currentStep)) {
+      setCurrentStep((prev) => Math.min(4, prev + 1));
+    }
+  };
+
+  const handlePrev = () => {
+    setErrors({});
+    setCurrentStep((prev) => Math.max(1, prev - 1));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setFormError(null);
+    if (!validateStep(currentStep)) return;
 
-    // Parse values
-    const numAge = parseInt(age, 10) || 25;
-    const numCost = parseFloat(projectCost) || 100000;
-    const numMargin = parseFloat(marginMoney) || 10000;
+    let finalIncomeState: ValueState = ValueState.KNOWN;
+    let finalIncomeValue: number | null = annualIncome;
 
-    let incomeNumber: number | null = null;
-    let incomeState: ValueState = ValueState.KNOWN;
-
-    if (incomeMode === 'known') {
-      incomeNumber = parseFloat(incomeValue) || 200000;
-      incomeState = ValueState.KNOWN;
-    } else if (incomeMode === 'uncertain') {
-      incomeNumber = parseFloat(incomeValue) || 200000;
-      incomeState = ValueState.REQUIRES_VERIFICATION;
-    } else {
-      incomeNumber = null;
-      incomeState = ValueState.UNKNOWN;
+    if (incomeMode === 'UNKNOWN') {
+      finalIncomeState = ValueState.UNKNOWN;
+      finalIncomeValue = null;
+    } else if (incomeMode === 'REQUIRES_VERIFICATION') {
+      finalIncomeState = ValueState.REQUIRES_VERIFICATION;
     }
-
 
     const canonicalProfile: ApplicantProfile = {
       profile_id: `prof_${Date.now()}`,
@@ -117,57 +195,25 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading })
       updated_at: new Date().toISOString(),
       life_goal: lifeGoal,
       identity: {
-        social_category: {
-          value: socialCategory,
-          state: ValueState.KNOWN,
-        },
-        age: {
-          value: numAge,
-          state: ValueState.KNOWN,
-        },
-        gender: {
-          value: gender,
-          state: ValueState.KNOWN,
-        },
-        state: {
-          value: state,
-          state: ValueState.KNOWN,
-        },
-        district: {
-          value: district,
-          state: ValueState.KNOWN,
-        },
+        social_category: { value: socialCategory, state: ValueState.KNOWN },
+        age: { value: age, state: ValueState.KNOWN },
+        gender: { value: gender, state: ValueState.KNOWN },
+        state: { value: stateName.trim(), state: ValueState.KNOWN },
+        district: { value: districtName.trim(), state: ValueState.KNOWN },
       },
       financial: {
-        annual_family_income: {
-          value: incomeNumber,
-          state: incomeState,
-        },
-        proposed_project_cost: {
-          value: numCost,
-          state: ValueState.KNOWN,
-        },
-        applicant_margin_contribution: {
-          value: numMargin,
-          state: ValueState.KNOWN,
-        },
+        annual_family_income: { value: finalIncomeValue, state: finalIncomeState },
+        proposed_project_cost: { value: projectCost, state: ValueState.KNOWN },
+        applicant_margin_contribution: { value: applicantMargin, state: ValueState.KNOWN },
       },
       education: {
-        student_status: {
-          value: lifeGoal === LifeGoalCategory.HIGHER_EDUCATION,
-          state: ValueState.KNOWN,
-        },
+        student_status: { value: lifeGoal === LifeGoalCategory.EDUCATION, state: ValueState.KNOWN },
         course_type: {
-          value: lifeGoal === LifeGoalCategory.HIGHER_EDUCATION ? 'PROFESSIONAL' : null,
-          state: lifeGoal === LifeGoalCategory.HIGHER_EDUCATION ? ValueState.KNOWN : ValueState.NOT_PROVIDED,
+          value: lifeGoal === LifeGoalCategory.EDUCATION ? 'PROFESSIONAL' : null,
+          state: lifeGoal === LifeGoalCategory.EDUCATION ? ValueState.KNOWN : ValueState.NOT_PROVIDED,
         },
       },
-
-      documents: {
-        caste_certificate: casteDoc ? 'AVAILABLE' : 'MISSING',
-        income_certificate: incomeDoc ? 'AVAILABLE' : 'MISSING',
-        aadhaar_card_proof: aadhaarDoc ? 'AVAILABLE' : 'MISSING',
-      },
+      documents: documentsState,
     };
 
     onSubmit(canonicalProfile);
@@ -176,55 +222,71 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading })
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
       {/* Mode Switch Tabs */}
-      <div className="flex border-b border-slate-200 bg-slate-50">
+      <div className="flex border-b border-slate-200 bg-slate-50 text-xs sm:text-sm font-semibold">
         <button
           type="button"
           onClick={() => setActiveTab('guided')}
-          className={`flex-1 py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 border-b-2 transition-colors ${
+          className={`flex-1 py-3 px-4 flex items-center justify-center gap-2 border-b-2 transition-colors ${
             activeTab === 'guided'
               ? 'border-gov-blue text-gov-blue bg-white'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
+              : 'border-transparent text-slate-500 hover:text-slate-900'
           }`}
-          aria-selected={activeTab === 'guided'}
         >
           <FormInput className="w-4 h-4" />
           <span>Guided Step-by-Step Form</span>
         </button>
+
         <button
           type="button"
           onClick={() => setActiveTab('chat')}
-          className={`flex-1 py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 border-b-2 transition-colors ${
+          className={`flex-1 py-3 px-4 flex items-center justify-center gap-2 border-b-2 transition-colors ${
             activeTab === 'chat'
               ? 'border-gov-blue text-gov-blue bg-white'
-              : 'border-transparent text-slate-600 hover:text-slate-900'
+              : 'border-transparent text-slate-500 hover:text-slate-900'
           }`}
-          aria-selected={activeTab === 'chat'}
         >
           <Sparkles className="w-4 h-4 text-amber-600" />
           <span>Conversational / Chat Mode</span>
-          <span className="text-xs bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-normal">
-            Stage 4.2
-          </span>
         </button>
+      </div>
+
+      {/* 1-Click Preloaded Persona Bar */}
+      <div className="p-3 bg-amber-50/70 border-b border-amber-200 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 font-bold text-amber-950">
+          <Zap className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
+          <span>Quick Demo Personas:</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {PRELOADED_PERSONAS.map((p, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => loadPreloadedPersona(p)}
+              className="bg-white hover:bg-amber-100 text-slate-800 px-2.5 py-1 rounded border border-amber-300 font-medium transition-colors"
+              title={p.tagline}
+            >
+              {p.name}
+            </button>
+          ))}
+        </div>
       </div>
 
       {activeTab === 'chat' ? (
         <ConversationalOnboarding onSubmit={onSubmit} isLoading={isLoading} />
       ) : (
         <form onSubmit={handleSubmit} className="p-5 sm:p-8">
-
           {/* Progress Indicator */}
           <div className="mb-6">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
               <span>Step {currentStep} of 4</span>
               <span>
-                {currentStep === 1 && 'Personal Identity'}
-                {currentStep === 2 && 'Location'}
-                {currentStep === 3 && 'Financial Background'}
-                {currentStep === 4 && 'Goal & Project Cost'}
+                {currentStep === 1 && 'Personal Background'}
+                {currentStep === 2 && 'Location & Geography'}
+                {currentStep === 3 && 'Financial Status'}
+                {currentStep === 4 && 'Target Goal & Documents'}
               </span>
             </div>
-            <div className="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
               <div
                 className="bg-gov-blue h-full transition-all duration-300"
                 style={{ width: `${(currentStep / 4) * 100}%` }}
@@ -232,193 +294,193 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading })
             </div>
           </div>
 
-          {formError && (
-            <div className="mb-5 p-3.5 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2.5 text-red-800 text-sm">
-              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-              <span>{formError}</span>
-            </div>
-          )}
-
-          {/* STEP 1: ABOUT YOU */}
+          {/* STEP 1: Personal Background */}
           {currentStep === 1 && (
-            <div className="space-y-5">
-              <div className="flex items-center gap-2 text-gov-blue font-bold text-base border-b pb-2">
-                <User className="w-5 h-5 text-gov-blue" />
-                <span>1. About You</span>
-              </div>
+            <div className="space-y-4">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <User className="w-4 h-4 text-gov-blue" />
+                <span>About You</span>
+              </h2>
 
               <div>
-                <label htmlFor="social-category-select" className="block text-sm font-semibold text-slate-800 mb-1">
-                  Social Category <span className="text-red-500">*</span>
+                <label htmlFor="social-category" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Social Category
                 </label>
                 <select
-                  id="social-category-select"
+                  id="social-category"
                   value={socialCategory}
                   onChange={(e) => setSocialCategory(e.target.value as SocialCategoryType)}
-                  className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+                  className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 font-medium"
                 >
-                  <option value={SocialCategoryType.SC}>Scheduled Caste (SC) — NSFDC Primary Target</option>
+                  <option value={SocialCategoryType.SC}>Scheduled Caste (SC) — Primary Target</option>
                   <option value={SocialCategoryType.ST}>Scheduled Tribe (ST)</option>
-                  <option value={SocialCategoryType.OBC}>Other Backward Classes (OBC)</option>
+                  <option value={SocialCategoryType.OBC}>Other Backward Class (OBC)</option>
                   <option value={SocialCategoryType.GENERAL}>General Category</option>
                 </select>
                 <p className="text-xs text-slate-500 mt-1">
-                  NSFDC schemes are targeted for beneficiaries belonging to Scheduled Castes.
+                  MoSJE and NSFDC concessional loan schemes prioritize eligible SC beneficiaries.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="age-input" className="block text-sm font-semibold text-slate-800 mb-1">
-                    Age (in years) <span className="text-red-500">*</span>
+                  <label htmlFor="age-input" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Age (Years)
                   </label>
                   <input
                     id="age-input"
                     type="number"
-                    min="18"
-                    max="90"
-                    value={age}
-                    onChange={(e) => setAge(e.target.value)}
+                    min={18}
+                    max={90}
+                    value={age || ''}
+                    onChange={(e) => setAge(Number(e.target.value))}
                     className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500"
-                    required
                   />
+                  {errors.age && <p className="text-xs text-red-600 mt-1">{errors.age}</p>}
                 </div>
 
                 <div>
-                  <label htmlFor="gender-select" className="block text-sm font-semibold text-slate-800 mb-1">
-                    Gender <span className="text-red-500">*</span>
+                  <label htmlFor="gender-select" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Gender
                   </label>
                   <select
                     id="gender-select"
                     value={gender}
                     onChange={(e) => setGender(e.target.value as GenderType)}
-                    className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500"
+                    className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 font-medium"
                   >
-                    <option value="Female">Female (Eligible for Mahila Samriddhi & ELS Rebate)</option>
-                    <option value="Male">Male</option>
-                    <option value="Transgender">Transgender</option>
+                    <option value={GenderType.MALE}>Male</option>
+                    <option value={GenderType.FEMALE}>Female (Eligible for MSY, MKY & Concessional Rebates)</option>
+                    <option value={GenderType.TRANSGENDER}>Transgender</option>
+                    <option value={GenderType.OTHER}>Other</option>
                   </select>
-
                 </div>
               </div>
             </div>
           )}
 
-          {/* STEP 2: LOCATION */}
+          {/* STEP 2: Location */}
           {currentStep === 2 && (
-            <div className="space-y-5">
-              <div className="flex items-center gap-2 text-gov-blue font-bold text-base border-b pb-2">
-                <MapPin className="w-5 h-5 text-gov-blue" />
-                <span>2. Location & District</span>
-              </div>
+            <div className="space-y-4">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-gov-blue" />
+                <span>Your Location</span>
+              </h2>
 
-              <div>
-                <label htmlFor="state-select" className="block text-sm font-semibold text-slate-800 mb-1">
-                  State / UT <span className="text-red-500">*</span>
-                </label>
-                <select
-                  id="state-select"
-                  value={state}
-                  onChange={(e) => setState(e.target.value)}
-                  className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500"
-                >
-                  <option value="Maharashtra">Maharashtra</option>
-                  <option value="Uttar Pradesh">Uttar Pradesh</option>
-                  <option value="Madhya Pradesh">Madhya Pradesh</option>
-                  <option value="Delhi">Delhi</option>
-                  <option value="Rajasthan">Rajasthan</option>
-                  <option value="Bihar">Bihar</option>
-                  <option value="Tamil Nadu">Tamil Nadu</option>
-                  <option value="West Bengal">West Bengal</option>
-                </select>
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="state-select" className="block text-xs font-semibold text-slate-700 mb-1">
+                    State / Union Territory
+                  </label>
+                  <select
+                    id="state-select"
+                    value={stateName}
+                    onChange={(e) => setStateName(e.target.value)}
+                    className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 font-medium"
+                  >
+                    <option value="Maharashtra">Maharashtra</option>
+                    <option value="Uttar Pradesh">Uttar Pradesh</option>
+                    <option value="Madhya Pradesh">Madhya Pradesh</option>
+                    <option value="Delhi">Delhi</option>
+                    <option value="Rajasthan">Rajasthan</option>
+                    <option value="Bihar">Bihar</option>
+                  </select>
+                </div>
 
-              <div>
-                <label htmlFor="district-input" className="block text-sm font-semibold text-slate-800 mb-1">
-                  District Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id="district-input"
-                  type="text"
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
-                  placeholder="e.g. Nagpur, Varanasi, Bhopal"
-                  className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500"
-                  required
-                />
-                <p className="text-xs text-slate-500 mt-1">
-                  Used to route your application to the nearest State Channelising Agency (SCA) branch office.
-                </p>
+                <div>
+                  <label htmlFor="district-input" className="block text-xs font-semibold text-slate-700 mb-1">
+                    District Name
+                  </label>
+                  <input
+                    id="district-input"
+                    type="text"
+                    value={districtName}
+                    onChange={(e) => setDistrictName(e.target.value)}
+                    placeholder="e.g. Nagpur, Varanasi, Bhopal"
+                    className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500"
+                  />
+                  {errors.districtName && <p className="text-xs text-red-600 mt-1">{errors.districtName}</p>}
+                </div>
               </div>
             </div>
           )}
 
-          {/* STEP 3: FINANCIAL BACKGROUND */}
+          {/* STEP 3: Financial Background */}
           {currentStep === 3 && (
-            <div className="space-y-5">
-              <div className="flex items-center gap-2 text-gov-blue font-bold text-base border-b pb-2">
-                <IndianRupee className="w-5 h-5 text-gov-blue" />
-                <span>3. Financial Background</span>
-              </div>
+            <div className="space-y-4">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <IndianRupee className="w-4 h-4 text-gov-blue" />
+                <span>Financial Background</span>
+              </h2>
 
-              <div>
-                <label className="block text-sm font-semibold text-slate-800 mb-2">
-                  What is your Annual Family Income?
+              <div className="space-y-3">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Annual Family Income Knowledge
                 </label>
-                <div className="space-y-2 mb-3">
-                  <label htmlFor="income-mode-known" className="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50 text-sm">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <label
+                    className={`p-3 border rounded-lg cursor-pointer flex items-center gap-2 ${
+                      incomeMode === 'KNOWN' ? 'border-gov-blue bg-blue-50/50 font-semibold' : 'border-slate-200'
+                    }`}
+                  >
                     <input
-                      id="income-mode-known"
                       type="radio"
                       name="incomeMode"
-                      checked={incomeMode === 'known'}
-                      onChange={() => setIncomeMode('known')}
+                      checked={incomeMode === 'KNOWN'}
+                      onChange={() => setIncomeMode('KNOWN')}
                       className="text-gov-blue focus:ring-amber-500"
                     />
-                    <span className="font-medium">I know my approximate annual family income</span>
+                    <span>I know my income</span>
                   </label>
 
-                  <label htmlFor="income-mode-uncertain" className="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50 text-sm">
+                  <label
+                    className={`p-3 border rounded-lg cursor-pointer flex items-center gap-2 ${
+                      incomeMode === 'REQUIRES_VERIFICATION' ? 'border-gov-blue bg-blue-50/50 font-semibold' : 'border-slate-200'
+                    }`}
+                  >
                     <input
-                      id="income-mode-uncertain"
                       type="radio"
                       name="incomeMode"
-                      checked={incomeMode === 'uncertain'}
-                      onChange={() => setIncomeMode('uncertain')}
+                      checked={incomeMode === 'REQUIRES_VERIFICATION'}
+                      onChange={() => setIncomeMode('REQUIRES_VERIFICATION')}
                       className="text-gov-blue focus:ring-amber-500"
                     />
-                    <span className="font-medium">I have an estimate, but needs official verification</span>
+                    <span>Estimate (Needing proof)</span>
                   </label>
 
-                  <label htmlFor="income-mode-unknown" className="flex items-center gap-2 p-2.5 border rounded-lg cursor-pointer hover:bg-slate-50 text-sm">
+                  <label
+                    className={`p-3 border rounded-lg cursor-pointer flex items-center gap-2 ${
+                      incomeMode === 'UNKNOWN' ? 'border-gov-blue bg-blue-50/50 font-semibold' : 'border-slate-200'
+                    }`}
+                  >
                     <input
-                      id="income-mode-unknown"
                       type="radio"
                       name="incomeMode"
-                      checked={incomeMode === 'unknown'}
-                      onChange={() => setIncomeMode('unknown')}
+                      checked={incomeMode === 'UNKNOWN'}
+                      onChange={() => setIncomeMode('UNKNOWN')}
                       className="text-gov-blue focus:ring-amber-500"
                     />
-                    <span className="font-medium">I don&apos;t know my exact annual income yet</span>
+                    <span>I don&apos;t know yet</span>
                   </label>
                 </div>
 
-                {incomeMode !== 'unknown' && (
-                  <div>
-                    <label htmlFor="income-amount-input" className="block text-xs font-semibold text-slate-700 mb-1">
-                      Annual Income Amount (₹ per year)
+                {incomeMode !== 'UNKNOWN' && (
+                  <div className="pt-2">
+                    <label htmlFor="annual-income-input" className="block text-xs font-semibold text-slate-700 mb-1">
+                      Annual Family Income (₹ per annum)
                     </label>
                     <input
-                      id="income-amount-input"
+                      id="annual-income-input"
                       type="number"
-                      value={incomeValue}
-                      onChange={(e) => setIncomeValue(e.target.value)}
-                      step="5000"
+                      min={0}
+                      step={5000}
+                      value={annualIncome || ''}
+                      onChange={(e) => setAnnualIncome(Number(e.target.value))}
                       className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500"
-                      placeholder="e.g. 200000"
                     />
+                    {errors.annualIncome && <p className="text-xs text-red-600 mt-1">{errors.annualIncome}</p>}
                     <p className="text-xs text-slate-500 mt-1">
-                      Official NSFDC income ceiling is ₹5,00,000 p.a.
+                      Official NSFDC threshold: up to ₹3,00,000 / ₹5,00,000 p.a.
                     </p>
                   </div>
                 )}
@@ -426,17 +488,17 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading })
             </div>
           )}
 
-          {/* STEP 4: GOAL & PROJECT COST */}
+          {/* STEP 4: Goal & Project Cost */}
           {currentStep === 4 && (
-            <div className="space-y-5">
-              <div className="flex items-center gap-2 text-gov-blue font-bold text-base border-b pb-2">
-                <Briefcase className="w-5 h-5 text-gov-blue" />
-                <span>4. Life Goal & Assistance Requirement</span>
-              </div>
+            <div className="space-y-4">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <Briefcase className="w-4 h-4 text-gov-blue" />
+                <span>Life Goal & Project Cost</span>
+              </h2>
 
               <div>
-                <label htmlFor="life-goal-select" className="block text-sm font-semibold text-slate-800 mb-1">
-                  What is your primary goal? <span className="text-red-500">*</span>
+                <label htmlFor="life-goal-select" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Primary Life Goal / Business Intent
                 </label>
                 <select
                   id="life-goal-select"
@@ -445,105 +507,65 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading })
                   className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 font-medium"
                 >
                   <option value={LifeGoalCategory.MICRO_ENTERPRISE}>
-                    Micro-Enterprise / Nano-Business (Vending, small shop up to ₹1.40 Lakh)
+                    Micro Enterprise / Small Business (up to ₹1.40 Lakh)
                   </option>
                   <option value={LifeGoalCategory.BUSINESS_EXPANSION}>
-                    Commercial Unit / Term Loan (Project cost up to ₹50 Lakh)
+                    Medium Enterprise / Expansion (up to ₹50 Lakh)
                   </option>
-                  <option value={LifeGoalCategory.HIGHER_EDUCATION}>
-                    Higher Education Loan (Degree / Technical / Professional course)
+                  <option value={LifeGoalCategory.EDUCATION}>
+                    Higher Education / Professional Course (up to ₹40 Lakh)
                   </option>
-                  <option value={LifeGoalCategory.WOMEN_LIVELIHOOD}>
-                    Women Micro-Finance (Mahila Samriddhi Yojana up to ₹1.25 Lakh)
-                  </option>
-                  <option value={LifeGoalCategory.AGRO_ALLIED}>
-                    Agriculture & Allied Farming (Mahila Kisan Yojana up to ₹50,000)
+                  <option value={LifeGoalCategory.LIVELIHOOD}>
+                    Sanitation / Artisan Livelihood
                   </option>
                 </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="project-cost-input" className="block text-sm font-semibold text-slate-800 mb-1">
-                    Proposed Total Cost (₹) <span className="text-red-500">*</span>
+                  <label htmlFor="project-cost-input" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Proposed Project / Course Cost (₹)
                   </label>
                   <input
                     id="project-cost-input"
                     type="number"
-                    value={projectCost}
-                    onChange={(e) => setProjectCost(e.target.value)}
-                    step="5000"
+                    min={10000}
+                    step={10000}
+                    value={projectCost || ''}
+                    onChange={(e) => {
+                      const cost = Number(e.target.value);
+                      setProjectCost(cost);
+                      setApplicantMargin(Math.round(cost * 0.1));
+                    }}
                     className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500"
-                    required
                   />
+                  {errors.projectCost && <p className="text-xs text-red-600 mt-1">{errors.projectCost}</p>}
                 </div>
 
                 <div>
-                  <label htmlFor="margin-money-input" className="block text-sm font-semibold text-slate-800 mb-1">
-                    Your Self Contribution Margin (₹)
+                  <label htmlFor="applicant-margin-input" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Self-Contribution / Margin Money (10%) (₹)
                   </label>
                   <input
-                    id="margin-money-input"
+                    id="applicant-margin-input"
                     type="number"
-                    value={marginMoney}
-                    onChange={(e) => setMarginMoney(e.target.value)}
-                    step="1000"
+                    min={0}
+                    value={applicantMargin || ''}
+                    onChange={(e) => setApplicantMargin(Number(e.target.value))}
                     className="w-full p-2.5 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-amber-500"
                   />
-                  <p className="text-xs text-slate-500 mt-1">
-                    Usually 10% of total cost (NSFDC finances up to 90%).
-                  </p>
-                </div>
-              </div>
-
-              {/* Ready Documents Checklist */}
-              <div className="pt-2 border-t border-slate-100">
-                <label className="block text-sm font-semibold text-slate-800 mb-2">
-                  Which documents do you currently have?
-                </label>
-                <div className="space-y-2">
-                  <label htmlFor="caste-doc-checkbox" className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                    <input
-                      id="caste-doc-checkbox"
-                      type="checkbox"
-                      checked={casteDoc}
-                      onChange={(e) => setCasteDoc(e.target.checked)}
-                      className="rounded text-gov-blue focus:ring-amber-500 w-4 h-4"
-                    />
-                    <span>Caste Certificate (SC Certificate)</span>
-                  </label>
-                  <label htmlFor="income-doc-checkbox" className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                    <input
-                      id="income-doc-checkbox"
-                      type="checkbox"
-                      checked={incomeDoc}
-                      onChange={(e) => setIncomeDoc(e.target.checked)}
-                      className="rounded text-gov-blue focus:ring-amber-500 w-4 h-4"
-                    />
-                    <span>Income Certificate (from Tehsildar / Revenue Authority)</span>
-                  </label>
-                  <label htmlFor="aadhaar-doc-checkbox" className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
-                    <input
-                      id="aadhaar-doc-checkbox"
-                      type="checkbox"
-                      checked={aadhaarDoc}
-                      onChange={(e) => setAadhaarDoc(e.target.checked)}
-                      className="rounded text-gov-blue focus:ring-amber-500 w-4 h-4"
-                    />
-                    <span>Aadhaar Proof / Identity Card</span>
-                  </label>
                 </div>
               </div>
             </div>
           )}
 
           {/* Navigation Controls */}
-          <div className="flex items-center justify-between mt-8 pt-4 border-t border-slate-200">
+          <div className="mt-8 flex justify-between items-center pt-4 border-t border-slate-200">
             {currentStep > 1 ? (
               <button
                 type="button"
-                onClick={handlePrevStep}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+                onClick={handlePrev}
+                className="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
               >
                 Previous Step
               </button>
@@ -554,8 +576,8 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading })
             {currentStep < 4 ? (
               <button
                 type="button"
-                onClick={handleNextStep}
-                className="bg-gov-blue text-white px-6 py-2.5 rounded-lg text-sm font-semibold hover:bg-blue-900 shadow-sm transition-colors"
+                onClick={handleNext}
+                className="bg-gov-blue hover:bg-blue-900 text-white px-5 py-2 rounded-lg text-xs font-semibold shadow-sm transition-colors"
               >
                 Next Step
               </button>
@@ -563,17 +585,17 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading })
               <button
                 type="submit"
                 disabled={isLoading}
-                className="bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white px-6 py-2.5 rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center gap-2"
+                className="bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2.5 rounded-lg text-xs sm:text-sm font-bold shadow-md transition-colors flex items-center gap-2"
               >
                 {isLoading ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span>Evaluating Rules...</span>
+                    <span>Evaluating Official Rules...</span>
                   </>
                 ) : (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Find My Eligible Schemes</span>
+                    <span>Check Eligible Schemes</span>
                   </>
                 )}
               </button>
