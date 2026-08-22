@@ -18,11 +18,13 @@ import {
   ChevronUp,
   Layers,
   MapPin,
+  FileText,
 } from 'lucide-react';
 import { EvidenceCard } from './evidence-card';
 import { FinancialSimulator } from './financial-simulator';
 import { ARSScoreCard } from './ars-score-card';
 import { PartnerLocator } from './partner-locator';
+import { ReadinessDossier } from './readiness-dossier';
 
 interface SchemeResultsProps {
   results: SingleSchemeEligibilityResult[];
@@ -45,6 +47,9 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
     results.find((r) => r.status === EligibilityStatus.ELIGIBLE)?.scheme_code || null
   );
   const [expandedPartnerScheme, setExpandedPartnerScheme] = useState<string | null>(null);
+
+  // Active dossier modal
+  const [selectedDossierScheme, setSelectedDossierScheme] = useState<SingleSchemeEligibilityResult | null>(null);
 
   const toggleSimulator = (schemeCode: string) => {
     setExpandedSimulatorScheme((prev) => (prev === schemeCode ? null : schemeCode));
@@ -156,7 +161,7 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                       </span>
                     </p>
 
-                    {/* Action Buttons: Simulator, ARS, Partner Locator */}
+                    {/* Action Buttons: Simulator, ARS, Partner Locator, Dossier */}
                     <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         onClick={() => toggleARS(item.scheme_code)}
@@ -183,6 +188,14 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                         <MapPin className="w-3.5 h-3.5 text-amber-400" />
                         <span>{isPartnerOpen ? 'Hide Authorized Branches' : 'Find Local SCA Branch'}</span>
                         {isPartnerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedDossierScheme(item)}
+                        className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Print Preparation Dossier</span>
                       </button>
                     </div>
                   </div>
@@ -217,6 +230,14 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                         <MapPin className="w-3.5 h-3.5 text-amber-400" />
                         <span>{isPartnerOpen ? 'Hide Authorized Branches' : 'Locate Nearest SCA Office'}</span>
                         {isPartnerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+
+                      <button
+                        onClick={() => setSelectedDossierScheme(item)}
+                        className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Print Preparation Dossier</span>
                       </button>
                     </div>
                   </div>
@@ -290,6 +311,15 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
           );
         })}
       </div>
+
+      {/* Application Readiness Dossier Modal */}
+      {selectedDossierScheme && (
+        <ReadinessDossier
+          scheme={selectedDossierScheme}
+          profile={profile}
+          onClose={() => setSelectedDossierScheme(null)}
+        />
+      )}
 
       {/* Non-Sanction Disclaimer */}
       <div className="bg-slate-100 border border-slate-200 rounded-lg p-4 text-xs text-slate-600 leading-relaxed">
