@@ -2,9 +2,36 @@ import { describe, it, expect, vi } from 'vitest';
 import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { SchemeResults } from '../src/components/scheme-results';
-import { EligibilityStatus, SingleSchemeEligibilityResult } from '@janpass/contracts';
+import {
+  ApplicantProfile,
+  EligibilityStatus,
+  LifeGoalCategory,
+  SingleSchemeEligibilityResult,
+  SocialCategoryType,
+  ValueState,
+} from '@janpass/contracts';
 
 describe('SchemeResults Component', () => {
+  const mockProfile: ApplicantProfile = {
+    profile_id: 'test_prof',
+    created_at: '2026-08-22T19:00:00Z',
+    updated_at: '2026-08-22T19:00:00Z',
+    life_goal: LifeGoalCategory.MICRO_ENTERPRISE,
+    identity: {
+      social_category: { value: SocialCategoryType.SC, state: ValueState.KNOWN },
+      age: { value: 25, state: ValueState.KNOWN },
+      gender: { value: 'Male', state: ValueState.KNOWN },
+      state: { value: 'Maharashtra', state: ValueState.KNOWN },
+      district: { value: 'Nagpur', state: ValueState.KNOWN },
+    },
+    financial: {
+      annual_family_income: { value: 200000, state: ValueState.KNOWN },
+      proposed_project_cost: { value: 100000, state: ValueState.KNOWN },
+      applicant_margin_contribution: { value: 10000, state: ValueState.KNOWN },
+    },
+    documents: {},
+  };
+
   const mockResults: SingleSchemeEligibilityResult[] = [
     {
       scheme_id: 'sch_nsfdc_mcf',
@@ -41,7 +68,7 @@ describe('SchemeResults Component', () => {
       missing_information: [
         {
           target_field: 'financial.annual_family_income',
-          state: 'UNKNOWN',
+          value_state: 'UNKNOWN',
           suggested_action: 'Please confirm annual family income.',
         },
       ],
@@ -52,7 +79,7 @@ describe('SchemeResults Component', () => {
   ];
 
   it('renders eligible scheme card with evidence citation and badge', () => {
-    render(<SchemeResults results={mockResults} onReset={vi.fn()} />);
+    render(<SchemeResults results={mockResults} profile={mockProfile} onReset={vi.fn()} />);
 
     expect(screen.getByText('Micro Credit Finance (MCF)')).toBeInTheDocument();
     expect(screen.getByText('Eligible')).toBeInTheDocument();
@@ -61,7 +88,7 @@ describe('SchemeResults Component', () => {
   });
 
   it('renders INSUFFICIENT_INFORMATION card with friendly trust message', () => {
-    render(<SchemeResults results={mockResults} onReset={vi.fn()} />);
+    render(<SchemeResults results={mockResults} profile={mockProfile} onReset={vi.fn()} />);
 
     expect(screen.getByText('Term Loan (TL) Scheme')).toBeInTheDocument();
     expect(screen.getByText('More Information Needed')).toBeInTheDocument();

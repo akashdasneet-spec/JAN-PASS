@@ -1,7 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { EligibilityStatus, SingleSchemeEligibilityResult } from '@janpass/contracts';
+import {
+  ApplicantProfile,
+  EligibilityStatus,
+  SingleSchemeEligibilityResult,
+} from '@janpass/contracts';
 import {
   CheckCircle,
   AlertTriangle,
@@ -12,13 +16,16 @@ import {
   Calculator,
   ChevronDown,
   ChevronUp,
+  Layers,
 } from 'lucide-react';
 import { EvidenceCard } from './evidence-card';
 import { FinancialSimulator } from './financial-simulator';
+import { ARSScoreCard } from './ars-score-card';
 
 interface SchemeResultsProps {
   results: SingleSchemeEligibilityResult[];
   onReset: () => void;
+  profile: ApplicantProfile;
   initialProjectCost?: number;
   initialIsFemale?: boolean;
 }
@@ -26,16 +33,22 @@ interface SchemeResultsProps {
 export const SchemeResults: React.FC<SchemeResultsProps> = ({
   results,
   onReset,
+  profile,
   initialProjectCost = 100000,
   initialIsFemale = false,
 }) => {
-  // Track which scheme simulator is expanded
-  const [expandedSimulatorScheme, setExpandedSimulatorScheme] = useState<string | null>(
+  // Track which scheme simulator or ARS card is expanded
+  const [expandedSimulatorScheme, setExpandedSimulatorScheme] = useState<string | null>(null);
+  const [expandedARSScheme, setExpandedARSScheme] = useState<string | null>(
     results.find((r) => r.status === EligibilityStatus.ELIGIBLE)?.scheme_code || null
   );
 
   const toggleSimulator = (schemeCode: string) => {
     setExpandedSimulatorScheme((prev) => (prev === schemeCode ? null : schemeCode));
+  };
+
+  const toggleARS = (schemeCode: string) => {
+    setExpandedARSScheme((prev) => (prev === schemeCode ? null : schemeCode));
   };
 
   return (
@@ -62,6 +75,7 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
       <div className="space-y-4">
         {results.map((item) => {
           const isSimulatorOpen = expandedSimulatorScheme === item.scheme_code;
+          const isARSOpen = expandedARSScheme === item.scheme_code;
 
           return (
             <div
@@ -134,20 +148,31 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                       </span>
                     </p>
 
-                    {/* Simulator Expand Button */}
-                    <button
-                      onClick={() => toggleSimulator(item.scheme_code)}
-                      className="inline-flex items-center gap-2 bg-gov-blue hover:bg-blue-900 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow-sm transition-colors"
-                    >
-                      <Calculator className="w-3.5 h-3.5" />
-                      <span>{isSimulatorOpen ? 'Hide Loan & EMI Simulator' : 'Simulate Concessional Loan & EMI'}</span>
-                      {isSimulatorOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    </button>
+                    {/* Action Buttons: Simulator & ARS */}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        onClick={() => toggleARS(item.scheme_code)}
+                        className="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                        <span>{isARSOpen ? 'Hide Readiness (ARS)' : 'View Application Readiness (ARS)'}</span>
+                        {isARSOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+
+                      <button
+                        onClick={() => toggleSimulator(item.scheme_code)}
+                        className="inline-flex items-center gap-2 bg-gov-blue hover:bg-blue-900 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
+                      >
+                        <Calculator className="w-3.5 h-3.5" />
+                        <span>{isSimulatorOpen ? 'Hide Loan & EMI Simulator' : 'Simulate Concessional Loan & EMI'}</span>
+                        {isSimulatorOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
                   </div>
                 )}
 
                 {item.status === EligibilityStatus.REQUIRES_VERIFICATION && (
-                  <div className="space-y-1.5">
+                  <div className="space-y-3">
                     <p className="text-amber-900 font-medium flex items-start gap-2">
                       <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                       <span>Baseline criteria match, but official verification is needed:</span>
@@ -157,6 +182,15 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                         <li key={i}>{req}</li>
                       ))}
                     </ul>
+
+                    <button
+                      onClick={() => toggleARS(item.scheme_code)}
+                      className="inline-flex items-center gap-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>{isARSOpen ? 'Hide Readiness (ARS)' : 'Check Readiness Gaps & Actions'}</span>
+                      {isARSOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    </button>
                   </div>
                 )}
 
@@ -188,6 +222,14 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Expandable ARS Score Card */}
+              {isARSOpen && (
+                <ARSScoreCard
+                  eligibilityResult={item}
+                  profile={profile}
+                />
+              )}
 
               {/* Expandable Financial Simulator */}
               {isSimulatorOpen && (
