@@ -3,7 +3,14 @@ JAN-PASS ARS Score Pydantic Schemas
 """
 
 from typing import List, Dict
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+class ARSWeightConfiguration(BaseModel):
+    version: str = "2026.1.0"
+    w_eligibility: float = 0.35
+    w_document: float = 0.30
+    w_financial: float = 0.20
+    w_routing: float = 0.15
 
 class ARSSubscoreDetail(BaseModel):
     raw_score: float
