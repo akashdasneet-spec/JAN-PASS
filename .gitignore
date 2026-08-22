@@ -1,19 +1,36 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-env/
-venv/
-.pytest_cache/
-.coverage
-
-# Node / Frontend
+# Dependencies
 node_modules/
-dist/
-build/
+**/node_modules/
+
+# Next.js
 .next/
+**/.next/
 out/
+
+# Python
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+
+# Testing / caches
+.pytest_cache/
+**/.pytest_cache/
+.coverage
+htmlcov/
+.vitest/
+
+# Build output
+dist/
+**/dist/
+build/
+**/build/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
 
 # IDE & OS
 .vscode/

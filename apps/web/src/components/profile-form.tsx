@@ -4,10 +4,13 @@ import React, { useState } from 'react';
 import {
   ApplicantProfile,
   GenderType,
+  INDIAN_STATES,
+  INDIAN_UNION_TERRITORIES,
   LifeGoalCategory,
   SocialCategoryType,
   ValueState,
 } from '@janpass/contracts';
+
 import {
   User,
   MapPin,
@@ -378,13 +381,22 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading })
                     onChange={(e) => setStateName(e.target.value)}
                     className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-amber-500 font-medium"
                   >
-                    <option value="Maharashtra">Maharashtra</option>
-                    <option value="Uttar Pradesh">Uttar Pradesh</option>
-                    <option value="Madhya Pradesh">Madhya Pradesh</option>
-                    <option value="Delhi">Delhi</option>
-                    <option value="Rajasthan">Rajasthan</option>
-                    <option value="Bihar">Bihar</option>
+                    <optgroup label="States (28)">
+                      {INDIAN_STATES.map((loc) => (
+                        <option key={loc.code} value={loc.name}>
+                          {loc.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Union Territories (8)">
+                      {INDIAN_UNION_TERRITORIES.map((loc) => (
+                        <option key={loc.code} value={loc.name}>
+                          {loc.name}
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
+
                 </div>
 
                 <div>

@@ -9,3 +9,4 @@ export * from './financial';
 export * from './ars';
 export * from './partner';
 export * from './ai';
+export * from './locations';

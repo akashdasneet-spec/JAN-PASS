@@ -48,6 +48,40 @@ describe('ProfileForm Component', () => {
     expect(submittedProfile.financial.annual_family_income.state).toBe(ValueState.KNOWN);
   });
 
+  it('renders all 36 States and Union Territories in Step 2 dropdown and updates location accurately', () => {
+    const handleSubmit = vi.fn();
+    render(<ProfileForm onSubmit={handleSubmit} isLoading={false} />);
+
+    // Step 1 -> Step 2
+    fireEvent.click(screen.getByText(/Next Step/i));
+
+    const stateSelect = screen.getByLabelText(/State \/ Union Territory/i) as HTMLSelectElement;
+    expect(stateSelect).toBeInTheDocument();
+
+    // Check option count = 36
+    const options = Array.from(stateSelect.querySelectorAll('option'));
+    expect(options).toHaveLength(36);
+
+    // Select West Bengal
+    fireEvent.change(stateSelect, { target: { value: 'West Bengal' } });
+    const districtInput = screen.getByLabelText(/District Name/i);
+    fireEvent.change(districtInput, { target: { value: 'Kolkata' } });
+
+    // Step 2 -> 3 -> 4
+    fireEvent.click(screen.getByText(/Next Step/i));
+    fireEvent.click(screen.getByText(/Next Step/i));
+
+    // Submit
+    const submitBtn = screen.getByText(/Check Eligible Schemes/i);
+    fireEvent.click(submitBtn);
+
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+    const submittedProfile = handleSubmit.mock.calls[0][0];
+    expect(submittedProfile.identity.state.value).toBe('West Bengal');
+    expect(submittedProfile.identity.district.value).toBe('Kolkata');
+    expect(submittedProfile.identity.state.state).toBe(ValueState.KNOWN);
+  });
+
   it('preserves UNKNOWN state when user selects "I don\'t know"', () => {
     const handleSubmit = vi.fn();
     render(<ProfileForm onSubmit={handleSubmit} isLoading={false} />);

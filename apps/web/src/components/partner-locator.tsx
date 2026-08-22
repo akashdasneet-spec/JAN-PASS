@@ -2,9 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import {
+  INDIAN_STATES,
+  INDIAN_UNION_TERRITORIES,
   PartnerLocationRecord,
   PartnerSpatialQueryResponse,
 } from '@janpass/contracts';
+
 import { apiClient, ApiError } from '@/lib/api-client';
 import {
   MapPin,
@@ -120,13 +123,22 @@ export const PartnerLocator: React.FC<PartnerLocatorProps> = ({
             onChange={(e) => setState(e.target.value)}
             className="w-full p-2 border border-slate-300 rounded-md text-xs bg-white focus:ring-2 focus:ring-amber-500 font-medium"
           >
-            <option value="Maharashtra">Maharashtra</option>
-            <option value="Uttar Pradesh">Uttar Pradesh</option>
-            <option value="Madhya Pradesh">Madhya Pradesh</option>
-            <option value="Delhi">Delhi</option>
-            <option value="Rajasthan">Rajasthan</option>
-            <option value="Bihar">Bihar</option>
+            <optgroup label="States (28)">
+              {INDIAN_STATES.map((loc) => (
+                <option key={loc.code} value={loc.name}>
+                  {loc.name}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Union Territories (8)">
+              {INDIAN_UNION_TERRITORIES.map((loc) => (
+                <option key={loc.code} value={loc.name}>
+                  {loc.name}
+                </option>
+              ))}
+            </optgroup>
           </select>
+
         </div>
 
         <div>
