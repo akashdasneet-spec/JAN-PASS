@@ -17,10 +17,12 @@ import {
   ChevronDown,
   ChevronUp,
   Layers,
+  MapPin,
 } from 'lucide-react';
 import { EvidenceCard } from './evidence-card';
 import { FinancialSimulator } from './financial-simulator';
 import { ARSScoreCard } from './ars-score-card';
+import { PartnerLocator } from './partner-locator';
 
 interface SchemeResultsProps {
   results: SingleSchemeEligibilityResult[];
@@ -37,11 +39,12 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
   initialProjectCost = 100000,
   initialIsFemale = false,
 }) => {
-  // Track which scheme simulator or ARS card is expanded
+  // Track which sub-component is expanded per scheme
   const [expandedSimulatorScheme, setExpandedSimulatorScheme] = useState<string | null>(null);
   const [expandedARSScheme, setExpandedARSScheme] = useState<string | null>(
     results.find((r) => r.status === EligibilityStatus.ELIGIBLE)?.scheme_code || null
   );
+  const [expandedPartnerScheme, setExpandedPartnerScheme] = useState<string | null>(null);
 
   const toggleSimulator = (schemeCode: string) => {
     setExpandedSimulatorScheme((prev) => (prev === schemeCode ? null : schemeCode));
@@ -49,6 +52,10 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
 
   const toggleARS = (schemeCode: string) => {
     setExpandedARSScheme((prev) => (prev === schemeCode ? null : schemeCode));
+  };
+
+  const togglePartner = (schemeCode: string) => {
+    setExpandedPartnerScheme((prev) => (prev === schemeCode ? null : schemeCode));
   };
 
   return (
@@ -76,6 +83,7 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
         {results.map((item) => {
           const isSimulatorOpen = expandedSimulatorScheme === item.scheme_code;
           const isARSOpen = expandedARSScheme === item.scheme_code;
+          const isPartnerOpen = expandedPartnerScheme === item.scheme_code;
 
           return (
             <div
@@ -148,7 +156,7 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                       </span>
                     </p>
 
-                    {/* Action Buttons: Simulator & ARS */}
+                    {/* Action Buttons: Simulator, ARS, Partner Locator */}
                     <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         onClick={() => toggleARS(item.scheme_code)}
@@ -167,6 +175,15 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                         <span>{isSimulatorOpen ? 'Hide Loan & EMI Simulator' : 'Simulate Concessional Loan & EMI'}</span>
                         {isSimulatorOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
+
+                      <button
+                        onClick={() => togglePartner(item.scheme_code)}
+                        className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                        <span>{isPartnerOpen ? 'Hide Authorized Branches' : 'Find Local SCA Branch'}</span>
+                        {isPartnerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
                     </div>
                   </div>
                 )}
@@ -183,14 +200,25 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                       ))}
                     </ul>
 
-                    <button
-                      onClick={() => toggleARS(item.scheme_code)}
-                      className="inline-flex items-center gap-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
-                    >
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>{isARSOpen ? 'Hide Readiness (ARS)' : 'Check Readiness Gaps & Actions'}</span>
-                      {isARSOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        onClick={() => toggleARS(item.scheme_code)}
+                        className="inline-flex items-center gap-2 bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
+                      >
+                        <Layers className="w-3.5 h-3.5" />
+                        <span>{isARSOpen ? 'Hide Readiness (ARS)' : 'Check Readiness Gaps & Actions'}</span>
+                        {isARSOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+
+                      <button
+                        onClick={() => togglePartner(item.scheme_code)}
+                        className="inline-flex items-center gap-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition-colors"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                        <span>{isPartnerOpen ? 'Hide Authorized Branches' : 'Locate Nearest SCA Office'}</span>
+                        {isPartnerOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -238,6 +266,15 @@ export const SchemeResults: React.FC<SchemeResultsProps> = ({
                   schemeId={item.scheme_id}
                   initialProjectCost={initialProjectCost}
                   initialIsFemale={initialIsFemale}
+                />
+              )}
+
+              {/* Expandable Channel Partner Locator */}
+              {isPartnerOpen && (
+                <PartnerLocator
+                  schemeCode={item.scheme_code}
+                  initialDistrict={profile.identity.district.value || 'Nagpur'}
+                  initialState={profile.identity.state.value || 'Maharashtra'}
                 />
               )}
 
