@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 
 from app.routers import (
+    ai_router,
     ars_router,
     financial_router,
     partners_router,
@@ -44,6 +45,8 @@ app.include_router(financial_router)
 app.include_router(ars_router)
 app.include_router(partners_router)
 app.include_router(profile_router)
+app.include_router(ai_router)
+
 
 
 # RFC 7807 Standardized Validation Error Handler

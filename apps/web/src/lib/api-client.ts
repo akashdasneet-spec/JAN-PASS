@@ -160,6 +160,25 @@ export const apiClient = {
   },
 
   /**
+   * Extracts canonical profile from conversational natural language.
+   */
+  async extractProfileFromMessage(
+    message: string,
+    existingProfile?: ApplicantProfile
+  ): Promise<{
+    is_deterministic_fallback: boolean;
+    extracted_profile: ApplicantProfile;
+    ai_summary: string;
+    uncertain_fields: string[];
+    next_suggested_question?: string;
+  }> {
+    return request('/api/v1/ai/extract-profile', {
+      method: 'POST',
+      body: JSON.stringify({ message, existing_profile: existingProfile }),
+    });
+  },
+
+  /**
    * Searches and ranks channel partners geographically.
    */
   async searchPartners(query: PartnerSpatialQueryRequest): Promise<PartnerSpatialQueryResponse> {
@@ -169,3 +188,4 @@ export const apiClient = {
     });
   },
 };
+

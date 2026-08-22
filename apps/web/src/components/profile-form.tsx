@@ -18,6 +18,8 @@ import {
   FormInput,
   CheckCircle2,
 } from 'lucide-react';
+import { ConversationalOnboarding } from './conversational-onboarding';
+
 
 interface ProfileFormProps {
   onSubmit: (profile: ApplicantProfile) => void;
@@ -207,24 +209,10 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({ onSubmit, isLoading })
       </div>
 
       {activeTab === 'chat' ? (
-        <div className="p-6 text-center py-12">
-          <Sparkles className="w-12 h-12 text-amber-600 mx-auto mb-3" />
-          <h3 className="text-lg font-bold text-slate-900 mb-2">
-            Conversational Onboarding (Coming in Stage 4.2)
-          </h3>
-          <p className="text-slate-600 max-w-md mx-auto mb-6 text-sm">
-            You will be able to speak or type in your native language. The Guided Form is available right now and uses the same deterministic rules engine.
-          </p>
-          <button
-            type="button"
-            onClick={() => setActiveTab('guided')}
-            className="bg-gov-blue text-white px-5 py-2 rounded-md font-semibold text-sm hover:bg-blue-900 transition-colors"
-          >
-            Switch to Guided Form
-          </button>
-        </div>
+        <ConversationalOnboarding onSubmit={onSubmit} isLoading={isLoading} />
       ) : (
         <form onSubmit={handleSubmit} className="p-5 sm:p-8">
+
           {/* Progress Indicator */}
           <div className="mb-6">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-2">
